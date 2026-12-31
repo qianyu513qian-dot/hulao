@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>三英传烽 · 一发决胜 0.8</title>
+<meta name="description" content="三国弹珠闯关游戏。和关羽、张飞、刘备并肩冲阵，试试一发能不能挡住吕布的无双。">
+<meta name="theme-color" content="#091516">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="三英传烽 · 一发决胜">
+<meta property="og:description" content="反向拖动，松手弹射。只剩 20 血，你能接住吕布这一戟吗？">
+<meta property="og:image" content="https://qianyu513qian-dot.github.io/hulao/v08/cover.jpg">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="art/map.webp">
+<link rel="preload" as="image" href="art/heroes.webp">
+<link rel="preload" as="image" href="art/items.webp">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f7d596;--vh:100vh;--vw:100vw;--fit:20px;--tools:0px;--h:calc(var(--vh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));--w:calc(var(--vw) - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+@supports(height:100dvh){:root{--vh:100dvh;--vw:100dvw}}
+html,body{padding:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#091516;color:#f8e7be;width:100%;height:100%;font:16px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{height:var(--vh);display:grid;place-content:center;justify-items:center;grid-template-rows:auto var(--tools);isolation:isolate;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+body:before{content:"";inset:0;position:fixed;background:linear-gradient(#041415ad,#08171dee),url(art/map.webp) center top/cover;z-index:-3}
+main{position:relative;width:min(var(--w),calc((var(--h) - var(--fit) - var(--tools)) / 2));aspect-ratio:1 / 2;background:#0b181c;box-shadow:0 1px 52px #000a,0 0 0 1px #d5ae6b99,0 0 0 5px #161711,0 0 0 6px #92693388}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;outline:none;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.fighter{display:none}
+nav{display:none}
+button,a{font:inherit;color:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
+button{border:0;background:none;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+nav button,nav a{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;letter-spacing:.07em;white-space:nowrap}
+button:hover,nav a:hover{color:#fff7de}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#boot{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:linear-gradient(#0c141752,#051315ed),url(art/map.webp) center top/cover;pointer-events:none}
+#boot strong{font:700 clamp(24px,6vmin,44px) KaiTi,STKaiti,serif;letter-spacing:.2em;text-shadow:0 3px 8px #0b0e0d}
+#boot span{color:#efdbad;font-size:15px}
+#boot button{pointer-events:auto}
+[hidden]{display:none!important}
+dialog{padding:0;width:min(calc(100% - 32px),330px);color:#fff1c9;background:linear-gradient(165deg,#203a3a,#0b1b21 84%);border:1px solid #b59458;border-radius:8px;box-shadow:0 16px 80px #000b;max-height:92vh}
+dialog::backdrop{background:#030b10d9;backdrop-filter:blur(5px)}
+.sheet{position:relative;text-align:center;padding:25px 25px 16px}
+.sheet b{font:700 25px KaiTi,STKaiti,serif;letter-spacing:.12em}
+.sheet p{font-size:14px;margin:7px 0 17px;color:#cfccb6}
+.sheet img{display:block;width:min(200px,45vh);height:auto;border-radius:4px;margin:auto}
+#copy{width:100%;background:linear-gradient(#ffe5a6,#e8b55e);color:#371f0c;font-weight:700;letter-spacing:.15em;padding:10px;border-radius:4px;margin-top:17px}
+#close{width:100%;min-height:40px;margin-top:6px;font-size:15px}
+#address{width:100%;border:1px solid #5b756c;color:#fff1c9;background:#0c1f25;padding:6px}
+#status{position:fixed;z-index:2;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);border:1px solid #b89a64;background:#11242bf5;padding:7px 14px;max-width:94vw;text-align:center;font-size:13px;border-radius:5px;white-space:nowrap;pointer-events:none}
+@media(min-width:850px) and (min-aspect-ratio:6/5){
+ .fighter{display:block;position:fixed;top:0;bottom:0;width:50vw;overflow:hidden;z-index:-2;pointer-events:none}
+ .fighter:before,.fighter:after{content:"";position:absolute;inset:0}
+ .left{left:0;background:#0b1e21}
+ .left:before{background:url(art/story.webp) 50% 0% / max(301%,200vh) auto no-repeat;left:0;right:calc(25vh - 10px)}
+ .right{right:0;background:#261015}
+ .right:before{background:url(art/lubu.webp) 50% 35% / cover no-repeat;left:calc(25vh - 10px)}
+ .left:after{background:linear-gradient(90deg,#03201d59,transparent 26%,#071616b8 66%,#061114 93%),linear-gradient(#04151660,#073e3512 32%,#04191ac9 77%,#061315 99%)}
+ .right:after{background:linear-gradient(270deg,#26080b3b,transparent 27%,#190f0fb0 66%,#100e11 90%),linear-gradient(#1b0a0944,#59220908 35%,#1b090aba 75%,#100d10 99%)}
+ .fighter em{position:absolute;z-index:1;bottom:17%;font:normal 700 clamp(37px,5.9vh,80px)/1 STKaiti,KaiTi,"Songti SC",serif;letter-spacing:.13em;writing-mode:vertical-rl;color:#ffe7b0;text-shadow:0 1px 8px #030303;display:flex;align-items:center;gap:14px}
+ .left em{left:5vw}.right em{right:5vw}
+ .fighter em:before{content:"";width:1px;height:7vh;background:linear-gradient(transparent,#ceb477)}
+ .fighter em small{font:normal 500 15px/1.1 "Songti SC",SimSun,serif;letter-spacing:.2em;background:#83271bd6;border:1px solid #eea569;padding:7px 4px 4px}
+ nav{position:fixed;inset:auto 5vw 5vh;display:flex;justify-content:space-between;pointer-events:none;font-size:15px;color:var(--gold)}
+ nav .tip{display:flex;gap:9px;align-items:center;color:#e3cfaa;letter-spacing:.07em}
+ nav .actions{display:flex;gap:19px;pointer-events:auto}
+ nav button{font-weight:500}
+ .portraitShare{display:none}
+}
+@media(max-width:849px),(max-aspect-ratio:6/5){
+ :root{--fit:0px}
+ main{box-shadow:0 1px 24px #0007,0 0 0 1px #aa854533}
+}
+@media(max-width:849px) and (min-height:460px),(max-aspect-ratio:6/5) and (min-height:460px){
+ :root{--tools:44px}
+ nav{width:100%;display:flex;align-items:center;justify-content:center;font-size:14px;color:#e8d2a6}
+ nav .tip{display:none}
+ nav .actions{display:flex;gap:24px}
+ nav svg{width:16px;height:16px}
+}
+@media(max-height:459px) and (orientation:landscape){
+ nav{display:flex;position:fixed;top:50%;right:4%;transform:translateY(-50%);font-size:13px}
+ nav .actions{display:grid;gap:10px}
+ nav .tip{display:none}
+}
+@media(display-mode:fullscreen),(display-mode:standalone){:root{--tools:0px}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="fighter left" aria-hidden="true"><em>关羽<small>青龙偃月</small></em></div>
+<div class="fighter right" aria-hidden="true"><em>吕布<small>方天画戟</small></em></div>
+<main>
+ <canvas width="420" height="840" aria-label="三英传烽。选择武将，反向拖动瞄准，松手发射。"></canvas>
+ <div id="boot"><strong>三英传烽</strong><span id="load">正在加载战场…</span><button hidden id="again">重新加载</button><noscript>请使用支持 JavaScript 的浏览器打开。</noscript></div>
+</main>
+<nav aria-label="网页试玩">
+ <div class="tip"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>反向拖动瞄准　松手发射</div>
+ <div class="actions">
+  <button id="share"><svg viewBox="0 0 24 24"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h2v2h-2zM21 15v6h-6M3 12h2M9 12h3V8"/></svg>分享试玩</button>
+  <button id="full" hidden><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5"/></svg>全屏</button>
+ </div>
+</nav>
+<dialog id="invite" aria-label="分享三英传烽">
+ <div class="sheet">
+  <b>三英传烽</b>
+  <p>扫码即玩 · 网页版 0.8</p>
+  <img src="qr.png" width="200" height="200" alt="三英传烽网页版试玩二维码">
+  <input id="address" readonly hidden value="https://qianyu513qian-dot.github.io/hulao/v08/" aria-label="试玩地址">
+  <button id="copy">复制试玩链接</button><button id="close">返回游戏</button>
+ </div>
+</dialog>
+<div id="status" role="status" hidden></div>
+<script>const byId=id=>document.getElementById(id)
+const invite=byId('invite'),field=byId('address'),full=byId('full'),share=byId('share')
+let messageTimer
+function message(t){
+  const box=byId('status')
+  box.hidden=false
+  box.textContent=t
+  clearTimeout(messageTimer)
+  messageTimer=setTimeout(()=>box.hidden=true,2600)
+}
+function showFailure(){
+  byId('boot').hidden=false
+  byId('load').textContent='加载中断，请检查网络'
+  byId('again').hidden=false
+}
+byId('again').onclick=()=>location.reload()
+full.hidden=!(document.fullscreenEnabled&&document.documentElement.requestFullscreen)
+full.onclick=async()=>{
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  }catch(e){message('当前浏览器不支持全屏')}
+}
+function closeInvite(){
+  if(invite.close)invite.close()
+  else invite.removeAttribute('open')
+}
+share.onclick=()=>{
+  field.hidden=true
+  byId('copy').textContent='复制试玩链接'
+  if(invite.showModal)invite.showModal()
+  else invite.setAttribute('open','')
+}
+byId('close').onclick=closeInvite
+invite.onclick=e=>{if(e.target===invite)closeInvite()}
+byId('copy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(field.value)
+    byId('copy').textContent='已复制，可发给朋友'
+  }catch(e){
+    field.hidden=false
+    field.focus()
+    field.select()
+    field.setSelectionRange(0,field.value.length)
+    byId('copy').textContent='长按上方链接复制'
+  }
+}
+let started=false
+window.addEventListener('error',e=>{if(!started&&e.message)showFailure()})
+</script>
+<script src="beacon.js" onerror="showFailure()"></script>
+</body></html>
